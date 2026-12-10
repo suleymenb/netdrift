@@ -176,26 +176,26 @@ The program itself contains no sample data. netdrift reads `./inventory.toml` fr
 
 Set `vendor` in the inventory to the id or to any alias (the Netmiko `device_type` names work).
 
-| id | aliases | setup commands | config command | needs enable | verified on real device |
-|---|---|---|---|---|---|
-| `cisco_ios` | `cisco_xe`, `cisco_iosxe` | `terminal length 0` | `show running-config` | yes | no¹ |
-| `arista_eos` | — | `terminal length 0` | `show running-config` | yes | no |
-| `cisco_nxos` | `nxos`, `cisco_nxos_ssh` | `terminal length 0`, `terminal width 511` | `show running-config` | no | no |
-| `cisco_iosxr` | `cisco_xr`, `iosxr` | `terminal length 0`, `terminal width 0` | `show running-config` | no | no |
-| `cisco_asa` | — | `terminal pager 0` | `show running-config` | yes | no |
-| `juniper_junos` | `juniper`, `junos` | `set cli screen-length 0`, `set cli screen-width 0` | `show configuration \| display set \| no-more` | no | no |
-| `aruba_aoscx` | `aruba_cx`, `hp_aoscx` | `no page` | `show running-config` | yes | no |
-| `aruba_aoss` | `hp_procurve`, `aruba_procurve`, `aruba_osswitch` | `no page` | `show running-config` | yes | no |
-| `aruba_aos` | `aruba_os` | `no paging` | `show running-config` | yes | no |
-| `fortinet_fortios` | `fortinet`, `fortios` | none (the `--More--` pager is answered) | `show` (VDOM mode: `config global` / `show` / `end`, then `config vdom` / `edit <vdom>` / `show` / `end` per VDOM) | no | no |
-| `paloalto_panos` | `panos`, `paloalto` | `set cli pager off` | `show config running` (operational mode) | no | no |
-| `hp_comware` | `h3c_comware`, `h3c`, `comware` | `screen-length disable` | `display current-configuration` | no | no |
-| `huawei_vrp` | `huawei`, `huawei_vrpv8` | `screen-length 0 temporary` | `display current-configuration` | no | no |
-| `mikrotik_routeros` | `mikrotik`, `routeros` | none (login name gets `+ct`) | `/export` | no | no |
-| `vyos` | `vyatta_vyos` | `set terminal length 0` | `show configuration commands` | no | no |
-| `dell_os10` | — | `terminal length 0` | `show running-configuration` | yes | no |
-| `extreme_exos` | `extreme`, `exos` | `disable clipaging` | `show configuration` | no | no |
-| `checkpoint_gaia` | `gaia` | `set clienv rows 0` | `show configuration` | no | no |
+| id | aliases | setup commands | config command | needs enable |
+|---|---|---|---|---|
+| `cisco_ios`¹ | `cisco_xe`, `cisco_iosxe` | `terminal length 0` | `show running-config` | yes |
+| `arista_eos` | — | `terminal length 0` | `show running-config` | yes |
+| `cisco_nxos` | `nxos`, `cisco_nxos_ssh` | `terminal length 0`, `terminal width 511` | `show running-config` | no |
+| `cisco_iosxr` | `cisco_xr`, `iosxr` | `terminal length 0`, `terminal width 0` | `show running-config` | no |
+| `cisco_asa` | — | `terminal pager 0` | `show running-config` | yes |
+| `juniper_junos` | `juniper`, `junos` | `set cli screen-length 0`, `set cli screen-width 0` | `show configuration \| display set \| no-more` | no |
+| `aruba_aoscx` | `aruba_cx`, `hp_aoscx` | `no page` | `show running-config` | yes |
+| `aruba_aoss` | `hp_procurve`, `aruba_procurve`, `aruba_osswitch` | `no page` | `show running-config` | yes |
+| `aruba_aos` | `aruba_os` | `no paging` | `show running-config` | yes |
+| `fortinet_fortios` | `fortinet`, `fortios` | none (the `--More--` pager is answered) | `show` (VDOM mode: `config global` / `show` / `end`, then `config vdom` / `edit <vdom>` / `show` / `end` per VDOM) | no |
+| `paloalto_panos` | `panos`, `paloalto` | `set cli pager off` | `show config running` (operational mode) | no |
+| `hp_comware` | `h3c_comware`, `h3c`, `comware` | `screen-length disable` | `display current-configuration` | no |
+| `huawei_vrp` | `huawei`, `huawei_vrpv8` | `screen-length 0 temporary` | `display current-configuration` | no |
+| `mikrotik_routeros` | `mikrotik`, `routeros` | none (login name gets `+ct`) | `/export` | no |
+| `vyos` | `vyatta_vyos` | `set terminal length 0` | `show configuration commands` | no |
+| `dell_os10` | — | `terminal length 0` | `show running-configuration` | yes |
+| `extreme_exos` | `extreme`, `exos` | `disable clipaging` | `show configuration` | no |
+| `checkpoint_gaia` | `gaia` | `set clienv rows 0` | `show configuration` | no |
 
 ¹ The SSH layer (host keys, key + passphrase login, `enable` with a secret) was tested against a real OpenSSH server that runs a scripted IOS-style CLI. It has not been tested on Cisco hardware.
 
@@ -664,7 +664,7 @@ Then:
 1. Add the driver to `all()` in the same file. A test checks that ids and aliases are unique and that every pattern compiles.
 2. Record a session as `tests/fixtures/demo/multivendor/mock/<device>.txt`, add the device and its golden file, and add a line to `EXAMPLES` in `src/vendor_tests.rs`. The test runs the transcript through the real dialog and checks the learned prompt and the first and last config lines.
 3. Add the prompt style to `PROMPTS` and a dynamic line to `DYNAMIC` in the same file.
-4. Add a row to the [Supported platforms](#supported-platforms) table, saying honestly whether it was verified on a real device.
+4. Add a row to the [Supported platforms](#supported-platforms) table, and say under the table how the driver was tested.
 
 ## Development
 
