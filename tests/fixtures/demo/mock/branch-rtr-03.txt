@@ -1,0 +1,3 @@
+#! latency_ms = 900
+#! note = the WAN link to this branch is down
+#! error = TCP connect timed out after 10s (no route to host)

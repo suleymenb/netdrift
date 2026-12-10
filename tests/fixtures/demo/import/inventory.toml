@@ -1,0 +1,40 @@
+# netdrift demo: devices come from NetBox at load time ([source]), merged
+# with any [[device]] tables below (a [[device]] with the same name wins).
+#
+# This demo reads a recorded NetBox response (netbox-devices.json, written
+# by hand in the NetBox 4.x API shape) instead of calling a real NetBox, and
+# reuses the main demo's mock sessions and golden configs:
+#
+#   netdrift check --mock -i tests/fixtures/demo/import/inventory.toml
+#
+# Against a real NetBox, remove `fixture` and set NETBOX_TOKEN (or `token`).
+#
+# One-off imports that write an inventory.toml instead:
+#   netdrift inventory import netbox --url https://netbox.example.net --site dc1
+#   netdrift inventory import csv tests/fixtures/demo/import/devices.csv -o my/inventory.toml
+#   netdrift inventory import ansible tests/fixtures/demo/import/hosts.yml --print
+
+[settings]
+compliance    = "../compliance.toml"
+mock_dir      = "../mock"
+context_lines = 3
+
+[source]
+type       = "netbox"                    # netbox | nautobot | csv | ansible
+url        = "https://netbox.example.net"
+token      = "env:NETBOX_TOKEN"          # any secret reference; this is the default
+site       = "dc1"                       # optional filters: site, role, tags, status
+tags       = ["core"]
+status     = "active"                    # default; "" = any status
+golden_dir = "../golden"                 # golden configs: <golden_dir>/<name>.cfg
+# platform_map = "platforms.toml"        # extra [platforms] "slug" = "vendor_id"
+# ca_file      = "corp-ca.pem"           # private CA for the NetBox certificate
+fixture    = "netbox-devices.json"       # recorded response: no NetBox needed
+
+# Adjust a single device from the source by hand:
+[[device]]
+name   = "leaf-sw-01"
+host   = "10.20.0.11"
+vendor = "arista_eos"
+golden = "../golden/leaf-sw-01.cfg"
+tags   = ["dc1", "leaf", "pinned"]

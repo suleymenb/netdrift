@@ -1,0 +1,71 @@
+#! latency_ms = 530
+#! note = a vendor support session left Telnet and HTTP enabled and removed SSHv2
+
+Authorized access only. Activity is monitored and logged.
+
+edge-rtr-02#terminal length 0
+edge-rtr-02#show running-config
+Building configuration...
+
+Current configuration : 3702 bytes
+!
+! Last configuration change at 03:12:55 UTC Wed Dec 9 2026 by vendor-support
+!
+version 17.6
+service timestamps debug datetime msec
+service timestamps log datetime msec
+no service password-encryption
+no service pad
+!
+hostname edge-rtr-02
+!
+aaa new-model
+aaa authentication login default group tacacs+ local
+aaa authorization exec default group tacacs+ local
+!
+ip domain name corp.example.net
+!
+ip ssh time-out 60
+!
+username netops privilege 15 secret 9 $9$EXAMPLEONLY$notarealhashnotarealhashnotarealhash
+!
+interface GigabitEthernet0/0/0
+ description WAN-ISP-B-TEMP-TEST
+ ip address 198.51.100.18 255.255.255.252
+ ip nat outside
+ no ip redirects
+!
+interface GigabitEthernet0/0/1
+ description EDGE-TO-CORE-RTR-01
+ ip address 10.10.2.1 255.255.255.252
+ ip nat inside
+!
+ip nat inside source list NAT-INSIDE interface GigabitEthernet0/0/0 overload
+ip route 0.0.0.0 0.0.0.0 198.51.100.17 name ISP-B
+!
+ip access-list standard NAT-INSIDE
+ 10 permit 10.0.0.0 0.255.255.255
+!
+ip http server
+ip http authentication local
+no ip http secure-server
+!
+logging host 10.10.100.20
+logging trap warnings
+!
+banner login ^C
+Authorized access only. Activity is monitored and logged.
+^C
+!
+line con 0
+ exec-timeout 5 0
+line vty 0 4
+ exec-timeout 0 0
+ transport input telnet ssh
+!
+ntp clock-period 36028797018962911
+ntp server 10.10.100.123
+!
+end
+
+edge-rtr-02#

@@ -1,0 +1,54 @@
+#! latency_ms = 560
+#! note = Aruba 2930F-48G (JL260A), WC.16.11.0012; login screen + ANSI cursor codes
+#! escapes = on
+\e[2J\e[?7l\e[3;23r\e[?6l\e[24;27H\e[?25h\e[24;27H\e[?6l\e[1;24r\e[?7h\e[2J\e[1;1H\e[1920;1920H\e[6n\e[1;1HHPE Aruba JL260A 2930F-48G-4SFP Switch
+Software revision WC.16.11.0012
+
+(C) Copyright 2023 Hewlett Packard Enterprise Development LP
+
+                   RESTRICTED RIGHTS LEGEND
+ Confidential computer software. Valid license from HPE required for
+ possession, use or copying.
+
+Press any key to continue
+\e[1;24r\e[24;1H\e[2K\e[24;1H\e[?25h\e[24;1H\e[24;1Haoss-acc-02# no page
+\e[24;1H\e[2K\e[24;1H\e[?25h\e[24;1H\e[24;1Haoss-acc-02# show running-config
+\e[24;1H\e[2K\e[24;1H\e[?25h\e[24;1H\e[1;24r\e[24;1H
+Running configuration:
+
+; JL260A Configuration Editor; Created on release #WC.16.11.0012
+; Ver #14:01.4f.f8.1d.9b.3f.bf.bb.ef.7c.59.fc.6b.fb.9f.fc.ff.ff.37.ef:05
+hostname "aoss-acc-02"
+module 1 type jl260a
+console idle-timeout 600
+no telnet-server
+time timezone 60
+time daylight-time-rule western-europe
+ip default-gateway 10.30.1.254
+ip ssh
+ip ssh filetransfer
+logging 10.30.100.20
+sntp server priority 1 10.30.100.1
+snmp-server community "AOSS-RO-EXAMPLE" operator
+snmp-server contact "netops@example.net"
+vlan 1
+   name "DEFAULT_VLAN"
+   no untagged 1-48
+   untagged 49-52
+   no ip address
+   exit
+vlan 20
+   name "USERS"
+   untagged 1-40
+   tagged 49-50
+   no ip address
+   exit
+vlan 99
+   name "MGMT"
+   tagged 49-50
+   ip address 10.30.1.11 255.255.255.0
+   exit
+spanning-tree
+spanning-tree 1-48 admin-edge-port
+password manager
+\e[24;1H\e[2K\e[24;1H\e[?25h\e[24;1H\e[24;1Haoss-acc-02#

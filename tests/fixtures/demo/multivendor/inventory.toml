@@ -1,0 +1,183 @@
+# netdrift multi-vendor demo: one device per supported non-Cisco-IOS platform.
+#
+# Every path is relative to this file. Credentials are never stored here: each
+# login field is a reference (env:NAME, keychain:service/account,
+# vault:mount/path#field, op://vault/item/field, file:/path). Defaults:
+# env:NETDRIFT_USER / env:NETDRIFT_PASS. `netdrift secrets` shows which
+# source each device uses and whether it resolves (never the values).
+#
+# The dc2 devices are reached through two chained jump hosts
+# (edge-bastion -> dc2-bastion); see the [[jump]] tables below.
+#
+# Try it without hardware:
+#   netdrift check --mock -i tests/fixtures/demo/multivendor/inventory.toml
+#
+# The recorded sessions in mock/ were written by hand to look like real CLI
+# sessions (banner, prompt, command echo, pager, dynamic header lines). They
+# are NOT captures from real devices.
+
+[settings]
+concurrency       = 16
+timeout_secs      = 30          # PAN-OS raises this to 120 s on its own (slow management plane)
+compliance        = "compliance.toml"
+mock_dir          = "mock"
+context_lines     = 2
+known_hosts       = "~/.ssh/known_hosts"
+host_key_checking = "strict"
+ssh_agent         = true        # try keys from a running ssh-agent before passwords
+
+# Jump hosts (SSH bastions). Same login options as devices. A jump host with
+# its own `jump` is reached through that one, so they chain. Set
+# `default_jump` under [settings] to send every device through one, and
+# `jump = ""` on a device to go direct. Jump host keys are checked against
+# known_hosts like any device.
+[[jump]]
+name     = "edge-bastion"
+host     = "198.51.100.20"
+user     = "netops"                           # keys from your ssh-agent are tried first
+# key_file = "~/.ssh/netdrift_ed25519"        # or a key file (password then optional)
+
+[[jump]]
+name     = "dc2-bastion"
+host     = "10.30.255.1"
+jump     = "edge-bastion"                     # reached through edge-bastion
+user     = "netops"
+password = "keychain:netdrift/dc2-bastion"     # OS keychain (service/account)
+
+# Nexus core: a new VLAN and an access port moved -> DRIFT DETECTED
+[[device]]
+name   = "nx-core-01"
+host   = "10.30.0.1"
+vendor = "cisco_nxos"
+golden = "golden/nx-core-01.cfg"
+jump   = "dc2-bastion"
+tags   = ["dc2", "core"]
+
+# ASR9k PE router (prompt RP/0/RSP0/CPU0:xr-pe-01#) -> OK
+[[device]]
+name     = "xr-pe-01"
+host     = "10.30.0.2"
+vendor   = "cisco_iosxr"
+golden   = "golden/xr-pe-01.cfg"
+jump     = "dc2-bastion"
+username = "env:NETDRIFT_USER"
+password = "vault:secret/network/dc2#password"   # HashiCorp Vault KV v2 (VAULT_ADDR + VAULT_TOKEN)
+tags     = ["dc2", "wan"]
+
+# ASA: logs in at `>` and needs `enable` + secret -> OK
+[[device]]
+name          = "asa-fw-01"
+host          = "10.30.0.3"
+vendor        = "cisco_asa"
+golden        = "golden/asa-fw-01.cfg"
+jump          = "dc2-bastion"
+password      = "op://Network/asa-fw-01/password"   # 1Password CLI (`op read`)
+enable_secret = "env:NETDRIFT_ENABLE"
+tags          = ["dc2", "firewall"]
+
+# EX switch in a virtual chassis ({master:0} line before every prompt) -> DRIFT DETECTED
+[[device]]
+name   = "ex-access-01"
+host   = "10.30.1.10"
+vendor = "juniper_junos"
+golden = "golden/ex-access-01.cfg"
+tags   = ["campus", "access"]
+
+# Aruba CX aggregation switch -> OK
+[[device]]
+name   = "cx-agg-01"
+host   = "10.30.1.2"
+vendor = "aruba_aoscx"
+golden = "golden/cx-agg-01.cfg"
+tags   = ["campus", "aggregation"]
+
+# Aruba 2930F: "Press any key to continue" screen and ANSI cursor codes -> OK
+[[device]]
+name   = "aoss-acc-02"
+host   = "10.30.1.11"
+vendor = "aruba_aoss"          # Netmiko name hp_procurve works too
+golden = "golden/aoss-acc-02.cfg"
+tags   = ["campus", "access"]
+
+# Aruba mobility controller, prompt (mc-01) [mynode] # -> OK
+[[device]]
+name   = "mc-01"
+host   = "10.30.2.5"
+vendor = "aruba_aos"
+golden = "golden/mc-01.cfg"
+tags   = ["campus", "wireless"]
+
+# FortiGate with VDOMs: global + root + DMZ are collected; ENC secrets differ
+# from the golden file on every output but are masked -> OK
+[[device]]
+name              = "fgt-edge-01"
+host              = "10.30.0.9"
+vendor            = "fortinet_fortios"
+golden            = "golden/fgt-edge-01.cfg"
+fortios_vdom_mode = true
+vdoms             = ["root", "DMZ"]
+tags              = ["dc2", "firewall"]
+
+# PA-VM: HTTP management left enabled -> COMPLIANCE FAIL
+[[device]]
+name   = "pa-fw-01"
+host   = "10.30.0.10"
+vendor = "paloalto_panos"
+golden = "golden/pa-fw-01.cfg"
+tags   = ["dc2", "firewall"]
+
+# HPE 5130 (Comware 7): an ACL rule was added -> DRIFT DETECTED
+[[device]]
+name   = "comware-sw-01"
+host   = "10.30.3.2"
+vendor = "hp_comware"
+golden = "golden/comware-sw-01.cfg"
+tags   = ["branch", "access"]
+
+# Huawei AR router, prompt <AR-BR-01> -> OK
+[[device]]
+name   = "vrp-br-01"
+host   = "10.30.3.1"
+vendor = "huawei_vrp"
+golden = "golden/vrp-br-01.cfg"
+tags   = ["branch", "wan"]
+
+# MikroTik CHR (login name gets +ct): telnet service still enabled -> COMPLIANCE FAIL
+[[device]]
+name   = "mt-br-02"
+host   = "10.30.4.1"
+vendor = "mikrotik_routeros"
+golden = "golden/mt-br-02.cfg"
+tags   = ["branch", "wan"]
+
+# VyOS gateway -> OK
+[[device]]
+name   = "vyos-gw-01"
+host   = "10.30.4.2"
+vendor = "vyos"
+golden = "golden/vyos-gw-01.cfg"
+tags   = ["branch", "wan"]
+
+# Dell OS10 leaf -> OK
+[[device]]
+name   = "os10-leaf-01"
+host   = "10.30.5.11"
+vendor = "dell_os10"
+golden = "golden/os10-leaf-01.cfg"
+tags   = ["dc2", "leaf"]
+
+# Extreme X460-G2 with unsaved changes (prompt "* X460G2.5 #") -> OK
+[[device]]
+name   = "exos-edge-01"
+host   = "10.30.5.20"
+vendor = "extreme_exos"
+golden = "golden/exos-edge-01.cfg"
+tags   = ["campus", "edge"]
+
+# Check Point gateway: Gaia OS settings only, NOT the security policy -> OK
+[[device]]
+name   = "cp-gw-01"
+host   = "10.30.0.11"
+vendor = "checkpoint_gaia"
+golden = "golden/cp-gw-01.cfg"
+tags   = ["dc2", "firewall"]

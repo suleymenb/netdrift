@@ -1,0 +1,93 @@
+# netdrift inventory
+#
+# Every path below is relative to this file. Credentials are NEVER stored here:
+# each device names the environment variables that hold its username and
+# password (defaults: NETDRIFT_USER / NETDRIFT_PASS).
+#
+#   export NETDRIFT_USER=netops
+#   export NETDRIFT_PASS='s3cret'
+#   netdrift check --inventory tests/fixtures/demo/inventory.toml
+#
+# Try it without hardware:  netdrift check --mock
+
+[settings]
+concurrency   = 10                 # parallel SSH sessions
+timeout_secs  = 30                 # per device: connect + login + fetch
+compliance    = "compliance.toml"  # sanitizing + compliance rules
+mock_dir      = "mock"             # recorded sessions used by --mock
+context_lines = 3                  # unchanged lines shown around each change
+
+# Host key verification (live SSH only). known_hosts uses the OpenSSH format;
+# a relative path is relative to this file and ~ is expanded.
+#   strict      unknown hosts are refused (default)
+#   accept-new  unknown hosts are trusted on first use and added to known_hosts
+#   off         nothing is verified (a warning is reported); a CHANGED key still fails
+known_hosts       = "~/.ssh/known_hosts"
+host_key_checking = "strict"       # override per run: --host-key-checking accept-new
+
+# Core router: only dynamic lines differ -> OK
+[[device]]
+name         = "core-rtr-01"
+host         = "10.10.0.1"
+port         = 22
+vendor       = "cisco_ios"
+golden       = "golden/core-rtr-01.cfg"
+username_env = "NETDRIFT_USER"
+password_env = "NETDRIFT_PASS"
+tags         = ["dc1", "core"]
+# Optional login extras (uncomment to use):
+# key_file           = "~/.ssh/netdrift_ed25519"  # public-key login; password becomes optional
+# key_passphrase_env = "NETDRIFT_KEY_PASS"        # env var with the key's passphrase
+# enable_env         = "NETDRIFT_ENABLE"          # env var with the enable secret (for `>` prompts)
+# Newer, equivalent form: any login field can be a secret reference instead:
+# password      = "vault:secret/network/core#password"  # Vault KV v2 (VAULT_ADDR, VAULT_TOKEN)
+# password      = "keychain:netdrift/core-rtr-01"        # macOS Keychain / Windows Credential Manager / Linux kernel keyring
+# password      = "op://Network/core-rtr-01/password"    # 1Password CLI
+# password      = "file:~/.config/netdrift/core.pass"    # file readable only by you (chmod 600)
+# enable_secret = "env:NETDRIFT_ENABLE"
+# jump          = "bastion-1"                           # reach it through a [[jump]] host
+
+# Distribution switch: someone changed VLANs and an access port -> DRIFT DETECTED
+[[device]]
+name         = "dist-sw-01"
+host         = "10.10.1.2"
+port         = 22
+vendor       = "cisco_ios"
+golden       = "golden/dist-sw-01.cfg"
+username_env = "NETDRIFT_USER"
+password_env = "NETDRIFT_PASS"
+tags         = ["dc1", "distribution"]
+
+# Internet edge: Telnet and HTTP were enabled, SSHv2 removed -> COMPLIANCE FAIL
+[[device]]
+name         = "edge-rtr-02"
+host         = "10.10.2.1"
+port         = 22
+vendor       = "cisco_ios"
+golden       = "golden/edge-rtr-02.cfg"
+username_env = "NETDRIFT_EDGE_USER"
+password_env = "NETDRIFT_EDGE_PASS"
+# enable_env   = "NETDRIFT_EDGE_ENABLE"   # this router logs in at `router>`
+tags         = ["dc1", "edge"]
+
+# Arista leaf, matches its golden config -> OK
+[[device]]
+name         = "leaf-sw-01"
+host         = "10.20.0.11"
+port         = 22
+vendor       = "arista_eos"
+golden       = "golden/leaf-sw-01.cfg"
+username_env = "NETDRIFT_USER"
+password_env = "NETDRIFT_PASS"
+tags         = ["dc2", "leaf"]
+
+# Branch router behind a broken WAN link -> CONNECTION ERROR
+[[device]]
+name         = "branch-rtr-03"
+host         = "192.0.2.50"
+port         = 22
+vendor       = "cisco_ios"
+golden       = "golden/branch-rtr-03.cfg"
+username_env = "NETDRIFT_USER"
+password_env = "NETDRIFT_PASS"
+tags         = ["branch"]

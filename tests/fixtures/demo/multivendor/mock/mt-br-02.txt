@@ -1,0 +1,60 @@
+#! latency_ms = 290
+#! note = MikroTik CHR, RouterOS 7.16.2; logged in as netops+ct (no colours, no terminal detection)
+#! note = telnet service never disabled -> COMPLIANCE FAIL
+
+
+
+  MMM      MMM       KKK                          TTTTTTTTTTT      KKK
+  MMMM    MMMM       KKK                          TTTTTTTTTTT      KKK
+  MMM MMMM MMM  III  KKK  KKK  RRRRRR     OOOOOO      TTT     III  KKK  KKK
+  MMM  MM  MMM  III  KKKKK     RRR  RRR  OOO  OOO     TTT     III  KKKKK
+  MMM      MMM  III  KKK KKK   RRRRRR    OOO  OOO     TTT     III  KKK KKK
+  MMM      MMM  III  KKK  KKK  RRR  RRR   OOOOOO      TTT     III  KKK  KKK
+
+  MikroTik RouterOS 7.16.2 (c) 1999-2024       https://www.mikrotik.com/
+
+Press F1 for help
+
+[netops@mt-br-02] > /export
+# 2026-12-09 08:14:58 by RouterOS 7.16.2
+# system id = EXAMPLEONLY0
+#
+/interface bridge
+add name=bridge-lan
+/interface bridge port
+add bridge=bridge-lan interface=ether2
+add bridge=bridge-lan interface=ether3
+/ip address
+add address=198.51.100.90/30 interface=ether1 network=198.51.100.88
+add address=10.34.0.1/24 interface=bridge-lan network=10.34.0.0
+/ip dns
+set servers=10.30.100.53
+/ip firewall filter
+add action=accept chain=input connection-state=established,related
+add action=accept chain=input protocol=icmp
+add action=accept chain=input dst-port=22 in-interface=bridge-lan protocol=tcp
+add action=drop chain=input in-interface=ether1
+/ip firewall nat
+add action=masquerade chain=srcnat out-interface=ether1
+/ip route
+add gateway=198.51.100.89
+/ip service
+set ftp disabled=yes
+set www disabled=yes
+set api disabled=yes
+set api-ssl disabled=yes
+/ip ssh
+set strong-crypto=yes
+/snmp community
+set [ find default=yes ] addresses=10.30.100.0/24 name=MT-RO-EXAMPLE
+/system clock
+set time-zone-name=Europe/Berlin
+/system identity
+set name=mt-br-02
+/system logging action
+set 3 remote=10.30.100.20
+/system ntp client
+set enabled=yes
+/system ntp client servers
+add address=10.30.100.1
+[netops@mt-br-02] >

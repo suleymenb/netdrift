@@ -1,0 +1,72 @@
+#! latency_ms = 350
+#! note = Dell S5248F-ON, SmartFabric OS10 10.5.4.2
+Linux os10-leaf-01 4.19.0-23-2-amd64 #1 SMP Debian 4.19.269-1 x86_64
+
+The programs included with the Debian GNU/Linux system are free software;
+the exact distribution terms for each program are described in the
+individual files in /usr/share/doc/*/copyright.
+
+Debian GNU/Linux comes with ABSOLUTELY NO WARRANTY, to the extent
+permitted by applicable law.
+-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-
+Dell SmartFabric OS10 Enterprise
+
+Copyright (c) 1999-2024 by Dell Inc. All Rights Reserved.
+
+This product is protected by U.S. and international copyright and
+intellectual property laws. Dell and the Dell logo are trademarks
+of Dell Inc. in the United States and/or other jurisdictions. All
+other marks and names mentioned herein may be trademarks of their
+respective companies.
+-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-
+os10-leaf-01# terminal length 0
+os10-leaf-01# show running-configuration
+! Version 10.5.4.2
+! Last configuration change at Dec  09 07:40:12 2026
+!
+ip vrf management
+ interface management
+!
+hostname os10-leaf-01
+ip domain-name corp.example
+system-user linuxadmin password ****
+username netops password **** role sysadmin priv-lvl 15
+aaa authentication login default local
+aaa authentication login console local
+ntp server 10.30.100.1
+logging server 10.30.100.20 vrf management severity log-notice
+!
+interface vlan1
+ no shutdown
+!
+interface vlan30
+ description SERVERS-A
+ no shutdown
+ ip address 10.35.30.2/24
+!
+interface ethernet1/1/1
+ description srv-a-01
+ no shutdown
+ switchport access vlan 30
+ flowcontrol receive off
+!
+interface ethernet1/1/49
+ description UPLINK-nx-core-01
+ no shutdown
+ switchport mode trunk
+ switchport trunk allowed vlan 30
+ flowcontrol receive off
+!
+interface mgmt1/1/1
+ no shutdown
+ no ip address dhcp
+ ip address 10.30.5.11/24
+ ipv6 address autoconfig
+!
+management route 0.0.0.0/0 10.30.5.254
+!
+snmp-server community OS10-RO-EXAMPLE ro
+!
+line vty
+ ip access-class MGMT-ONLY
+os10-leaf-01#

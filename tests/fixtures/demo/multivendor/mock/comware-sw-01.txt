@@ -1,0 +1,83 @@
+#! latency_ms = 410
+#! note = HPE 5130-24G-PoE+ (Comware 7.1.070); ACL 3001 got an extra rule since the baseline
+******************************************************************************
+* Copyright (c) 2004-2023 New H3C Technologies Co., Ltd. All rights reserved.*
+* Without the owner's prior written consent,                                 *
+* no decompiling or reverse-engineering shall be allowed.                    *
+******************************************************************************
+
+<comware-sw-01>screen-length disable
+<comware-sw-01>display current-configuration
+#
+ version 7.1.070, Release 3507P10
+#
+ sysname comware-sw-01
+#
+ clock timezone Berlin add 01:00:00
+#
+ irf mac-address persistent timer
+ irf auto-update enable
+ undo irf link-delay
+#
+ lldp global enable
+#
+ password-recovery enable
+#
+vlan 1
+#
+vlan 20
+ name USERS
+#
+vlan 99
+ name MGMT
+#
+ stp global enable
+#
+interface Vlan-interface99
+ ip address 10.30.3.2 255.255.255.0
+#
+interface GigabitEthernet1/0/1
+ port link-mode bridge
+ port access vlan 20
+ stp edged-port
+#
+interface GigabitEthernet1/0/24
+ port link-mode bridge
+ description UPLINK-vrp-br-01
+ port link-type trunk
+ port trunk permit vlan 1 20 99
+#
+ ip route-static 0.0.0.0 0 10.30.3.254
+#
+ info-center loghost 10.30.100.20
+#
+ snmp-agent
+ snmp-agent community read simple COMWARE-RO-EXAMPLE
+ snmp-agent sys-info version v2c v3
+#
+ ssh server enable
+#
+ ntp-service enable
+ ntp-service unicast-server 10.30.100.1
+#
+acl advanced 3001
+ description MGMT-ACCESS
+ rule 0 permit ip source 10.30.100.0 0.0.0.255
+ rule 5 permit ip source 10.30.4.0 0.0.0.255
+ rule 10 deny ip
+#
+line class aux
+ user-role network-admin
+#
+line vty 0 63
+ authentication-mode scheme
+ user-role network-operator
+ protocol inbound ssh
+#
+local-user netops class manage
+ password hash $h$6$EXAMPLE$notarealhashEXAMPLEONLYnotarealhash==
+ service-type ssh
+ authorization-attribute user-role network-admin
+#
+return
+<comware-sw-01>

@@ -1,0 +1,9 @@
+# netdrift CSV import example: one device per row, first row = column names.
+name,host,vendor,port,tags,golden,jump,username,password,serial
+core-rtr-01,10.10.0.1,cisco_ios,,dc1;core,,,,,FDO2135A0B1
+leaf-sw-01,10.20.0.11,arista-eos,2222,"dc1, leaf",,,,,JPE21140123
+fgt-edge-01,10.30.0.9,fortigate,,dc2 firewall,golden/fw/fgt-edge-01.cfg,bastion-1,netops,,FGT60F0001
+pa-fw-01,10.30.0.10,panos,,dc2,,,env:PA_USER,vault:secret/network/pa#password,PA-VM-0001
+sonic-01,10.30.0.12,sonicos,,dc2,,,,,
+bad-port,10.30.0.13,ios,99999,,,,,,
+leaky-01,10.30.0.14,ios,,,,,,Hunter2,

@@ -1,0 +1,10 @@
+# `cargo audit` settings.
+[advisories]
+ignore = [
+    # quick-xml 0.30 (denial of service on hostile XML). Only reached through
+    # eframe -> accesskit_unix -> atspi -> zbus-lockstep, which checks D-Bus
+    # type signatures against XML files shipped with the crate. netdrift never
+    # parses XML at run time. Remove once eframe moves to a newer accesskit.
+    "RUSTSEC-2026-0194",
+    "RUSTSEC-2026-0195",
+]

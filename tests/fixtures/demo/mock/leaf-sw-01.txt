@@ -1,0 +1,80 @@
+#! latency_ms = 280
+#! note = Arista EOS leaf, unchanged since the last baseline
+
+leaf-sw-01#terminal length 0
+Pagination disabled.
+leaf-sw-01#show running-config
+! Command: show running-config
+! device: leaf-sw-01 (DCS-7050SX3-48YC8, EOS-4.31.2F)
+!
+! boot system flash:/EOS-4.31.2F.swi
+!
+! Startup-config last modified at Tue Dec 8 18:30:44 2026 by admin
+!
+no aaa root
+!
+username netops privilege 15 role network-admin secret sha512 $6$EXAMPLEONLY$notarealhashnotarealhash
+!
+service routing protocols model multi-agent
+!
+logging host 10.10.100.20
+logging format timestamp high-resolution
+!
+hostname leaf-sw-01
+ip name-server vrf MGMT 10.10.100.53
+dns domain corp.example.net
+!
+ntp server vrf MGMT 10.10.100.123 prefer iburst
+!
+spanning-tree mode mstp
+!
+vlan 10
+   name SERVERS
+!
+vlan 20
+   name STORAGE
+!
+vrf instance MGMT
+!
+interface Ethernet1
+   description SERVER-ESX-01
+   switchport access vlan 10
+!
+interface Ethernet2
+   description SERVER-ESX-02
+   switchport access vlan 10
+!
+interface Ethernet3
+   description NAS-01
+   switchport access vlan 20
+!
+interface Ethernet49/1
+   description UPLINK-SPINE-01
+   no switchport
+   ip address 10.30.0.1/31
+!
+interface Management1
+   vrf MGMT
+   ip address 10.20.0.11/24
+!
+ip routing
+no ip routing vrf MGMT
+!
+ip route vrf MGMT 0.0.0.0/0 10.20.0.1
+!
+router bgp 65101
+   router-id 10.255.1.11
+   neighbor 10.30.0.0 remote-as 65100
+   network 10.50.10.0/24
+!
+banner login
+Authorized access only. Activity is monitored and logged.
+EOF
+!
+management ssh
+   idle-timeout 15
+   vrf MGMT
+      no shutdown
+!
+end
+leaf-sw-01#

@@ -1,0 +1,10 @@
+/target
+/shots/*
+!/shots/overview-dark.png
+!/shots/overview-light.png
+!/shots/device-diff-split.png
+!/shots/compliance-matrix.png
+.netdrift/
+*.swp
+.DS_Store
+.env

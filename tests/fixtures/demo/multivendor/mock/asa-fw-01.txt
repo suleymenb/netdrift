@@ -1,0 +1,75 @@
+#! latency_ms = 610
+#! note = ASA 5516-X, 9.16(4); logs in at '>' and asks for the enable secret
+************************************************************
+* Authorized access only. All activity is logged.          *
+************************************************************
+Type help or '?' for a list of available commands.
+asa-fw-01> enable
+Password:
+asa-fw-01# terminal pager 0
+asa-fw-01# show running-config
+: Saved
+
+:
+: Serial Number: JAD2012345X
+: Hardware:   ASA5516, 8192 MB RAM, CPU Atom C2000 series 2416 MHz, 1 CPU (8 cores)
+: Written by netops at 17:02:19.311 UTC Tue Dec 8 2026
+!
+ASA Version 9.16(4)
+!
+hostname asa-fw-01
+domain-name corp.example
+enable password ***** pbkdf2
+names
+no mac-address auto
+
+!
+interface GigabitEthernet1/1
+ nameif outside
+ security-level 0
+ ip address 203.0.113.2 255.255.255.248
+!
+interface GigabitEthernet1/2
+ nameif inside
+ security-level 100
+ ip address 10.31.0.1 255.255.255.0
+!
+interface Management1/1
+ management-only
+ nameif management
+ security-level 100
+ ip address 10.30.0.3 255.255.255.0
+!
+ftp mode passive
+object network WEB-DMZ
+ host 10.31.50.10
+access-list OUTSIDE-IN extended permit tcp any object WEB-DMZ eq https
+pager lines 24
+logging enable
+logging timestamp
+logging trap informational
+logging host management 10.30.100.20
+mtu outside 1500
+mtu inside 1500
+mtu management 1500
+access-group OUTSIDE-IN in interface outside
+route outside 0.0.0.0 0.0.0.0 203.0.113.1 1
+aaa authentication ssh console LOCAL
+http server enable
+http 10.30.100.0 255.255.255.0 management
+ssh 10.30.100.0 255.255.255.0 management
+ssh timeout 10
+ssh version 2
+ssh key-exchange group dh-group14-sha256
+ntp server 10.30.100.1 source management
+username netops password ***** pbkdf2 privilege 15
+!
+policy-map global_policy
+ class inspection_default
+  inspect dns preset_dns_map
+  inspect icmp
+!
+service-policy global_policy global
+Cryptochecksum:5f0e8a7b1c2d3e4f5a6b7c8d9e0f1a2b
+: end
+asa-fw-01#

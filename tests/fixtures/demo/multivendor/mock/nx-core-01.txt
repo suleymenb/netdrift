@@ -1,0 +1,91 @@
+#! latency_ms = 380
+#! note = Nexus 93180YC-FX, NX-OS 9.3(10); VLAN 250 + Eth1/12 changed since the baseline
+User Access Verification
+Cisco Nexus Operating System (NX-OS) Software
+TAC support: http://www.cisco.com/tac
+Copyright (C) 2002-2022, Cisco and/or its affiliates.
+All rights reserved.
+The copyrights to certain works contained in this software are
+owned by other third parties and used and distributed under their own
+licenses, such as open source.  This software is provided "as is," and unless
+otherwise stated, there is no warranty, express or implied, including but not
+limited to warranties of merchantability and fitness for a particular purpose.
+nx-core-01# terminal length 0
+nx-core-01# terminal width 511
+nx-core-01# show running-config
+
+!Command: show running-config
+!Running configuration last done at: Wed Dec  9 07:58:02 2026
+!Time: Wed Dec  9 08:14:51 2026
+
+version 9.3(10) Bios:version 05.47
+hostname nx-core-01
+vdc nx-core-01 id 1
+  limit-resource vlan minimum 16 maximum 4094
+  limit-resource vrf minimum 2 maximum 4096
+
+feature bash-shell
+feature scp-server
+feature tacacs+
+feature interface-vlan
+feature lacp
+feature vpc
+feature lldp
+
+username admin password 5 $5$KLMNOP$EXAMPLEONLYnotarealhashEXAMPLEONLYnotareal  role network-admin
+ip domain-lookup
+tacacs-server host 10.30.100.10 key 7 "EXAMPLE7"
+aaa group server tacacs+ ISE
+    server 10.30.100.10
+    use-vrf management
+snmp-server community NX-RO-EXAMPLE group network-operator
+ntp server 10.30.100.1 use-vrf management
+logging server 10.30.100.20 5 use-vrf management
+
+vlan 1,10,20,250
+vlan 10
+  name SERVERS
+vlan 20
+  name STORAGE
+vlan 250
+  name BACKUP-NET
+
+vrf context management
+  ip route 0.0.0.0/0 10.30.0.254
+vpc domain 10
+  peer-switch
+  role priority 100
+  peer-keepalive destination 10.30.0.5 source 10.30.0.1
+  peer-gateway
+
+interface Vlan10
+  no shutdown
+  description SVI-SERVERS
+  ip address 10.31.10.2/24
+
+interface port-channel10
+  description vPC-PEER-LINK
+  switchport mode trunk
+  spanning-tree port type network
+  vpc peer-link
+
+interface Ethernet1/1
+  description to-nx-core-02
+  switchport mode trunk
+  channel-group 10 mode active
+
+interface Ethernet1/12
+  description BACKUP-SRV-01
+  switchport access vlan 250
+  spanning-tree port type edge
+
+interface mgmt0
+  vrf member management
+  ip address 10.30.0.1/24
+line console
+line vty
+  session-limit 8
+  access-class MGMT-ONLY in
+boot nxos bootflash:/nxos.9.3.10.bin
+
+nx-core-01#

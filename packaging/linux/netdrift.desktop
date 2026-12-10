@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=netdrift
+GenericName=Network config drift checker
+Comment=Check network devices for config drift and compliance
+Exec=netdrift gui
+Icon=netdrift
+Terminal=false
+Categories=Network;System;
+Keywords=network;ssh;cisco;compliance;drift;

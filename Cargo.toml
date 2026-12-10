@@ -1,0 +1,107 @@
+[package]
+name = "netdrift"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+description = "Network config drift & compliance checker: fetch running configs over SSH, sanitize them, validate compliance rules and diff against golden configs."
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/suleymenb/netdrift"
+keywords = ["network", "ssh", "cisco", "compliance", "drift"]
+categories = ["command-line-utilities", "network-programming"]
+exclude = ["/shots", "/target", "/.github", "/packaging", ".netdrift/"]
+
+[[bin]]
+name = "netdrift"
+path = "src/main.rs"
+
+[dependencies]
+# Error handling
+anyhow = "1"
+thiserror = "2"
+# CLI
+clap = { version = "4.5", features = ["derive", "wrap_help"] }
+# Async runtime: one SSH session per device, run in parallel
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+# SSH (libssh2). OpenSSL is vendored so the build behaves the same on every OS.
+ssh2 = { version = "0.9", features = ["vendored-openssl"] }
+# Host key fingerprints and known_hosts entries
+base64 = "0.22"
+# Config files & machine-readable reports
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+# Diffing, filtering, colours
+similar = "2"
+regex = "1"
+colored = "3"
+# Desktop dashboard (`netdrift gui`): window state is remembered (persistence),
+# Phosphor icons (MIT), trend chart, comment-preserving inventory edits.
+eframe = { version = "0.31", features = ["persistence"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+egui-phosphor = "0.9"
+egui_plot = "0.31"
+toml_edit = "0.22"
+keyring = { version = "3", features = ["apple-native", "windows-native", "linux-native"] }
+ureq = { version = "2", features = ["json"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+rustls-pki-types = "1"
+webpki-roots = "0.26"
+# Inventory import (CSV, Ansible YAML inventories)
+csv = "1"
+serde_yaml = "0.9"
+
+[dev-dependencies]
+tempfile = "3"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+winit = "0.30"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# Linux packages. The libraries under "recommends" are only needed by the
+# dashboard; the command line works without them.
+[package.metadata.deb]
+maintainer = "netdrift contributors <https://github.com/suleymenb/netdrift>"
+copyright = "2026, netdrift contributors"
+section = "net"
+priority = "optional"
+depends = "libc6 (>= 2.28), libgcc-s1"
+recommends = "libgl1, libegl1, libxkbcommon0, libxkbcommon-x11-0, libx11-6, libx11-xcb1, libxcursor1, libxi6, libxrandr2, libwayland-client0, libwayland-egl1"
+extended-description = "Fetches running configs over SSH, checks compliance rules and diffs them against golden configs. Command line and desktop dashboard."
+assets = [
+    ["target/release/netdrift", "usr/bin/", "755"],
+    ["packaging/linux/netdrift.desktop", "usr/share/applications/", "644"],
+    ["assets/icon/netdrift-256.png", "usr/share/icons/hicolor/256x256/apps/netdrift.png", "644"],
+    ["README.md", "usr/share/doc/netdrift/", "644"],
+    ["CHANGELOG.md", "usr/share/doc/netdrift/", "644"],
+    ["LICENSE", "usr/share/doc/netdrift/", "644"],
+]
+
+[package.metadata.generate-rpm]
+url = "https://github.com/suleymenb/netdrift"
+assets = [
+    { source = "target/release/netdrift", dest = "/usr/bin/netdrift", mode = "755" },
+    { source = "packaging/linux/netdrift.desktop", dest = "/usr/share/applications/netdrift.desktop", mode = "644" },
+    { source = "assets/icon/netdrift-256.png", dest = "/usr/share/icons/hicolor/256x256/apps/netdrift.png", mode = "644" },
+    { source = "README.md", dest = "/usr/share/doc/netdrift/README.md", mode = "644", doc = true },
+    { source = "CHANGELOG.md", dest = "/usr/share/doc/netdrift/CHANGELOG.md", mode = "644", doc = true },
+    { source = "LICENSE", dest = "/usr/share/licenses/netdrift/LICENSE", mode = "644" },
+]
+
+[package.metadata.generate-rpm.recommends]
+mesa-libGL = "*"
+mesa-libEGL = "*"
+mesa-dri-drivers = "*"
+libxkbcommon = "*"
+libxkbcommon-x11 = "*"
+libX11 = "*"
+libX11-xcb = "*"
+libXcursor = "*"
+libXi = "*"
+libXrandr = "*"
+libwayland-client = "*"
+libwayland-egl = "*"

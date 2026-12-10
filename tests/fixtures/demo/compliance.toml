@@ -1,0 +1,88 @@
+# netdrift compliance rules
+#
+# [sanitize] removes lines that change on their own before anything is compared,
+# so timestamps and counters never show up as drift.
+#
+# Each [[rule]] is a regular expression evaluated against the sanitized running
+# config in multi-line mode (^ and $ match at the start/end of every line).
+#   mode = "required"   the pattern must be present (default)
+#   mode = "forbidden"  the pattern must NOT be present
+#   vendors = [...]     limit the rule to some vendors (default: all)
+
+[sanitize]
+drop_blank_lines = true
+ignore = [
+  '^! Last configuration change at',
+  '^! NVRAM config last updated at',
+  '^! No configuration change since last restart',
+  '^ntp clock-period',
+  '^Building configuration',
+  '^Current configuration\s*:',
+  '^! Startup-config last modified at',
+  '^! Time:',
+]
+
+# ---------------------------------------------------------------- Cisco IOS --
+
+[[rule]]
+name        = "SSH version 2"
+description = "Only SSHv2 may be used for management"
+pattern     = '^ip ssh version 2$'
+vendors     = ["cisco_ios"]
+
+[[rule]]
+name        = "Password encryption"
+description = "Type-7 obfuscation of passwords in the config"
+pattern     = '^service password-encryption$'
+vendors     = ["cisco_ios"]
+
+[[rule]]
+name        = "AAA enabled"
+description = "Central authentication via AAA"
+pattern     = '^aaa new-model$'
+vendors     = ["cisco_ios"]
+
+[[rule]]
+name        = "No HTTP server"
+description = "The plain-text web UI must be disabled"
+pattern     = '^ip http server$'
+mode        = "forbidden"
+vendors     = ["cisco_ios"]
+
+[[rule]]
+name        = "No Telnet on VTY lines"
+description = "Remote access only over SSH"
+pattern     = '^\s*transport input .*telnet'
+mode        = "forbidden"
+vendors     = ["cisco_ios"]
+
+# --------------------------------------------------------------- Arista EOS --
+
+[[rule]]
+name        = "SSH management enabled"
+description = "Management access over SSH"
+pattern     = '^management ssh$'
+vendors     = ["arista_eos"]
+
+[[rule]]
+name        = "No Telnet management"
+pattern     = '^management telnet$'
+mode        = "forbidden"
+vendors     = ["arista_eos"]
+
+# ---------------------------------------------------------------- every vendor --
+
+[[rule]]
+name        = "Remote syslog"
+description = "Logs are shipped to the central collector"
+pattern     = '^logging (host )?\d+\.\d+\.\d+\.\d+'
+
+[[rule]]
+name        = "NTP server configured"
+description = "Correct timestamps for logs and certificates"
+pattern     = '^ntp server '
+
+[[rule]]
+name        = "Login banner"
+description = "Legal warning shown before login"
+pattern     = '^banner (login|motd)'

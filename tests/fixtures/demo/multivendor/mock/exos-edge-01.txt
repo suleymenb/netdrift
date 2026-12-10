@@ -1,0 +1,57 @@
+#! latency_ms = 480
+#! note = Extreme X460-G2-24p, EXOS 31.7.1.4; unsaved changes, so the prompt starts with "* "
+
+ExtremeXOS
+Copyright (C) 1996-2022 Extreme Networks. All rights reserved.
+This product is protected by one or more US patents listed at https://www.extremenetworks.com/patents along with their foreign counterparts.
+==============================================================================
+
+You are connected to a Switch Engine 31.7.1.4 system.
+
+* exos-edge-01.5 # disable clipaging
+* exos-edge-01.6 # show configuration
+#
+# Module devmgr configuration.
+#
+configure snmp sysName "exos-edge-01"
+configure snmp sysContact "netops@example.net"
+configure snmp sysLocation "Campus B, IDF 2"
+configure sys-recovery-level switch reset
+#
+# Module vlan configuration.
+#
+configure vlan default delete ports all
+configure vr VR-Default delete ports 1-24
+configure vr VR-Default add ports 1-24
+create vlan "USERS"
+configure vlan USERS tag 20
+create vlan "VOICE"
+configure vlan VOICE tag 30
+configure vlan USERS add ports 1-20 untagged
+configure vlan VOICE add ports 1-20 tagged
+configure vlan USERS add ports 24 tagged
+configure vlan VOICE add ports 24 tagged
+configure vlan Mgmt ipaddress 10.30.5.20 255.255.255.0
+#
+# Module rtmgr configuration.
+#
+configure iproute add default 10.30.5.254 vr VR-Mgmt
+#
+# Module exsshd configuration.
+#
+enable ssh2
+#
+# Module telnetd configuration.
+#
+disable telnet
+#
+# Module ntp configuration.
+#
+enable ntp vr VR-Mgmt
+configure ntp server add 10.30.100.1 vr VR-Mgmt
+#
+# Module ems configuration.
+#
+configure syslog add 10.30.100.20:514 vr VR-Mgmt local0
+enable log target syslog 10.30.100.20:514 vr VR-Mgmt local0
+* exos-edge-01.7 #

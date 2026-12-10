@@ -1,0 +1,187 @@
+# Push a tag such as v0.1.0 to build, test and publish a release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verify:
+    name: tag matches version, CI passed
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME does not match Cargo.toml $version"; exit 1; }
+          grep -q "^## \[$version\]" CHANGELOG.md || { echo "no CHANGELOG entry for $version"; exit 1; }
+          passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)
+          test "$passed" -ge 1 || { echo "CI has not passed for $GITHUB_SHA"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # Built on glibc 2.28, so one binary runs on RHEL/AlmaLinux 8+ and Ubuntu.
+    container: almalinux:8
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - name: Build tools
+        run: dnf install -y gcc gcc-c++ make perl-core git tar gzip binutils
+      - uses: actions/checkout@v7
+      - name: Rust
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - run: cargo build --release --locked
+      - name: Needs no glibc newer than 2.28
+        run: |
+          newest=$(objdump -T target/release/netdrift | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)
+          echo "newest symbol: $newest"
+          test "$(printf '%s\nGLIBC_2.28\n' "$newest" | sort -V | tail -1)" = GLIBC_2.28
+      - run: cargo install --locked cargo-deb@3.8.0 cargo-generate-rpm@0.21.1
+      - name: Package
+        run: |
+          mkdir dist
+          cargo deb --no-build --no-strip --output dist/
+          cargo generate-rpm --output dist/
+          dir="netdrift-$VERSION-linux-x86_64"
+          mkdir "$dir" && cp target/release/netdrift README.md CHANGELOG.md LICENSE "$dir/"
+          tar czf "dist/$dir.tar.gz" "$dir"
+          ls -l dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: dist/*
+          if-no-files-found: error
+
+  linux-install:
+    name: install on ${{ matrix.image }}
+    needs: [verify, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: "ubuntu:22.04", gui: false }
+          - { image: "ubuntu:24.04", gui: true }
+          - { image: "ubuntu:26.04", gui: false }
+          - { image: "debian:12", gui: false }
+          - { image: "almalinux:8", gui: false }
+          - { image: "almalinux:9", gui: true }
+          - { image: "almalinux:10", gui: false }
+          - { image: "registry.access.redhat.com/ubi8/ubi", gui: false }
+          - { image: "registry.access.redhat.com/ubi9/ubi", gui: false }
+          - { image: "registry.access.redhat.com/ubi10/ubi", gui: false }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux
+          path: dist
+      - name: Install and run
+        run: docker run --rm -e "GUI=${{ matrix.gui }}" -e "VERSION=${{ needs.verify.outputs.version }}" -v "$PWD:/w" -w /w ${{ matrix.image }} bash packaging/linux/install-test.sh
+
+  macos:
+    needs: verify
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal --target aarch64-apple-darwin,x86_64-apple-darwin && rustup default stable
+      - run: cargo build --release --locked --target aarch64-apple-darwin --target x86_64-apple-darwin
+      - name: Package
+        run: bash packaging/macos/package.sh "$VERSION" dist
+      - name: Run it
+        run: |
+          set +e
+          tar xzf "dist/netdrift-$VERSION-macos-universal.tar.gz" -C "$RUNNER_TEMP"
+          bin="$RUNNER_TEMP/netdrift-$VERSION-macos-universal/netdrift"
+          "$bin" --version | grep -q "$VERSION" || exit 1
+          if arch -x86_64 /usr/bin/true; then
+            arch -x86_64 "$bin" --version | grep -q "$VERSION" || exit 1
+            echo "Intel build runs too"
+          fi
+          "$bin" check --mock --no-color -i tests/fixtures/demo/inventory.toml
+          test $? -eq 1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: dist/*
+          if-no-files-found: error
+
+  windows:
+    needs: verify
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      # No Visual C++ runtime needed on the user's machine.
+      RUSTFLAGS: -C target-feature=+crt-static
+      VERSION: ${{ needs.verify.outputs.version }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: cargo build --release --locked
+      - name: Run it
+        run: |
+          set +e
+          target/release/netdrift.exe --version | grep -q "$VERSION" || exit 1
+          target/release/netdrift.exe check --mock --no-color -i tests/fixtures/demo/inventory.toml
+          test $? -eq 1
+      - name: Package
+        run: |
+          dir="netdrift-$VERSION-windows-x86_64"
+          mkdir -p dist "$dir"
+          cp target/release/netdrift.exe README.md CHANGELOG.md LICENSE "$dir/"
+          7z a "dist/$dir.zip" "$dir"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: [verify, linux-install, macos, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          (cd dist && sha256sum -- * > ../SHA256SUMS && mv ../SHA256SUMS . && cat SHA256SUMS)
+          awk -v v="$VERSION" '/^## \[/{p=index($0,"[" v "]")>0; next} /^\[[0-9.]+\]:/{p=0} p' CHANGELOG.md > notes.md
+          printf '\n### Which file?\n\nSee [Installation](https://github.com/%s/blob/%s/README.md#installation).\n' "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" >> notes.md
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "netdrift $GITHUB_REF_NAME" --notes-file notes.md

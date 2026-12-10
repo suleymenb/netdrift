@@ -1,0 +1,117 @@
+#! latency_ms = 450
+#! note = FortiGate 100F, FortiOS 7.2.8, multi-VDOM; console output left at "more" (netdrift answers --More--)
+#! note = every ENC value differs from the golden file: FortiOS re-encrypts secrets on each output
+#! escapes = on
+WARNING: Authorized use only. Activity is monitored.
+
+fgt-edge-01 # config global
+
+fgt-edge-01 (global) # show
+#config-version=FG100F-7.2.8-FW-build1639-240313:opmode=0:vdom=1:user=netops
+#conf_file_ver=48211937542651
+#buildno=1639
+#global_vdom=1
+config system global
+    set admin-sport 8443
+    set admin-ssh-grace-time 60
+    set admin-telnet disable
+    set alias "FortiGate-100F"
+    set hostname "fgt-edge-01"
+    set timezone 28
+    set vdom-mode multi-vdom
+end
+config system admin
+    edit "netops"
+        set accprofile "super_admin"
+        set vdom "root"
+        set password ENC SH2nTx8EXAMPLEb6yq4sB0pUqN0fL1mZkRrJvC2dE3fG4hI5jK6lM7nO8pQ9rS0tU=
+    next
+end
+config system interface
+    edit "mgmt"
+        set vdom "root"
+        set ip 10.30.0.9 255.255.255.0
+        set allowaccess ping https ssh
+        set type physical
+    next
+--More-- \r         \r    edit "wan1"
+        set vdom "root"
+        set ip 203.0.113.18 255.255.255.248
+        set allowaccess ping
+        set type physical
+    next
+    edit "dmz"
+        set vdom "DMZ"
+        set ip 10.31.50.1 255.255.255.0
+        set allowaccess ping
+        set type physical
+    next
+end
+config system ntp
+    set ntpsync enable
+    set type custom
+    config ntpserver
+        edit 1
+            set server "10.30.100.1"
+        next
+    end
+end
+config log syslogd setting
+    set status enable
+    set server "10.30.100.20"
+end
+
+fgt-edge-01 (global) # end
+
+fgt-edge-01 # config vdom
+
+fgt-edge-01 (vdom) # edit root
+current vf=root:0
+
+fgt-edge-01 (root) # show
+config firewall address
+    edit "WEB-DMZ"
+        set subnet 10.31.50.10 255.255.255.255
+    next
+end
+config vpn ipsec phase1-interface
+    edit "to-branch-7"
+        set interface "wan1"
+        set peertype any
+        set net-device disable
+        set proposal aes256-sha256
+        set remote-gw 198.51.100.77
+        set psksecret ENC kT3EXAMPLEqv8pW2nM6xZ1cY4bV7aS0dF9gH2jK5lQ8wE3rT6yU1iO4pA7sD0fG=
+    next
+end
+config router static
+    edit 1
+        set gateway 203.0.113.17
+        set device "wan1"
+    next
+end
+
+fgt-edge-01 (root) # end
+
+fgt-edge-01 # config vdom
+
+fgt-edge-01 (vdom) # edit DMZ
+current vf=DMZ:1
+
+fgt-edge-01 (DMZ) # show
+config firewall policy
+    edit 10
+        set name "web-in"
+        set srcintf "dmz"
+        set dstintf "dmz"
+        set action accept
+        set srcaddr "all"
+        set dstaddr "all"
+        set schedule "always"
+        set service "HTTPS"
+    next
+end
+
+fgt-edge-01 (DMZ) # end
+
+fgt-edge-01 #

@@ -1,0 +1,46 @@
+#! latency_ms = 640
+#! note = Aruba 7210 mobility controller, ArubaOS 8.10.0.7
+Last login: Tue Dec  8 15:30:02 2026 from 10.30.100.15
+
+(mc-01) [mynode] #no paging
+
+(mc-01) [mynode] #show running-config
+
+Building Configuration...
+version 8.10
+hostname "mc-01"
+clock timezone Berlin 1 0
+location "DC2 row 4 rack 12"
+controller-ip vlan 99
+ip domain-name corp.example
+ip name-server 10.30.100.53
+ntp server 10.30.100.1 iburst
+logging 10.30.100.20 type system severity warnings
+mgmt-user admin root EXAMPLEONLYnotarealhash0000000000
+ssh mgmt-auth public-key username/password
+ssh disable_dsa
+!
+interface gigabitethernet 0/0/0
+    description "UPLINK-cx-agg-01"
+    trusted
+    trusted vlan 1-4094
+    switchport mode trunk
+!
+vlan 40
+!
+vlan 99
+!
+interface vlan 40
+    ip address 10.32.40.2 255.255.255.0
+!
+interface vlan 99
+    ip address 10.30.2.5 255.255.255.0
+!
+ip default-gateway 10.30.2.254
+wlan ssid-profile "corp-ssid"
+    essid "CORP"
+    opmode wpa3-aes-ccm-128
+!
+end
+
+(mc-01) [mynode] #
