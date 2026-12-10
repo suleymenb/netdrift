@@ -18,7 +18,7 @@ First release.
 
 ### Known limitations
 
-- No platform driver has been run against real or virtual network equipment yet. They are tested with recorded and hand-written sessions. Try netdrift in a lab first; see "How each driver was tested" in the README.
+- Manual testing was done by the author on virtual appliances only, not on physical hardware. The automated tests use recorded and hand-written sessions. Try netdrift in a lab first; see "How each driver was tested" in the README.
 - NetBox, Nautobot, Vault and 1Password are tested with recorded or hand-written responses, not live services.
 - The downloads are not code-signed, so macOS and Windows show a warning the first time.
 - On Linux, `keychain:` uses the kernel keyring, whose entries are lost at reboot.
